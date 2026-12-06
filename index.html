@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>B2 Kelime Tekrarı</title>
+<title>B2 Word Revision</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -89,9 +89,9 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
 </head>
 <body>
 <header><div class="hin">
-  <h1 id="home">B2 <mark>Tekrar</mark></h1>
-  <div class="stats"><div><b id="sAll">0</b>kelime</div><div><b id="sKnown">0</b>öğrenildi</div><div><b id="sHard">0</b>zor</div></div>
-  <nav><button id="nHome" class="on">Çalış</button><button id="nList">Kelime listesi</button></nav>
+  <h1 id="home">B2 <mark>Revise</mark></h1>
+  <div class="stats"><div><b id="sAll">0</b>words</div><div><b id="sKnown">0</b>learned</div><div><b id="sHard">0</b>difficult</div></div>
+  <nav><button id="nHome" class="on">Study</button><button id="nList">Word list</button></nav>
 </div></header>
 <main id="app"></main>
 <script>
@@ -121,7 +121,7 @@ let VOICES=[],curU=null;
 const loadV=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang))}catch(e){}};
 if('speechSynthesis' in window){loadV();try{speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){speechSynthesis.onvoiceschanged=loadV}}
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),4500)}
-const NOSPEECH='Bu tarayıcıda sesli okuma çalışmıyor. Chrome, Edge ya da Safari ile dene. Telefondaysan sessiz modu kapat.';
+const NOSPEECH='Text-to-speech isn’t working in this browser. Try Chrome, Edge or Safari. On a phone, turn off silent mode.';
 function speak(t){const txt=clean(t).replace(/^-|-$/g,'');
  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance=='undefined')return toast(NOSPEECH);
  try{const s=speechSynthesis;if(s.speaking||s.pending)s.cancel();if(s.paused)s.resume();
@@ -141,20 +141,20 @@ function blankIn(s,word){const re=makeRe(word);if(!re||!re.test(s))return null;r
 function distract(w,n,f=x=>clean(x.w),same=true){const ans=f(w).toLowerCase();let c=shuffle(W.filter(x=>x!==w&&(!same||posKey(x.pos)==posKey(w.pos))));let out=[];for(const x of c){const v=f(x);if(v&&!out.some(o=>o.toLowerCase()==v.toLowerCase())&&v.toLowerCase()!=ans)out.push(v);if(out.length>=n)break}if(out.length<n&&same)out=out.concat(distract(w,n-out.length,f,false).filter(v=>!out.includes(v)));return out.slice(0,n)}
 function mc(answer,others){const o=shuffle([answer,...others]);return{opts:o,ans:o.indexOf(answer)}}
 const QT={
- def(w){return{label:'Tanımdan kelime',q:esc(w.m),...mc(clean(w.w),distract(w,3))}},
- gap(w){const ss=shuffle(w.ex.filter(e=>e[0]).map(e=>e[1]));for(const s of ss){const h=blankIn(s,w.w);if(h)return{label:'Boşluk doldurma',q:h,note:'Kelimenin uygun hâli (çoğul, geçmiş zaman vb.) cümlede kullanılmış olabilir.',...mc(clean(w.w),distract(w,3))}}return null},
+ def(w){return{label:'Definition → word',q:esc(w.m),...mc(clean(w.w),distract(w,3))}},
+ gap(w){const ss=shuffle(w.ex.filter(e=>e[0]).map(e=>e[1]));for(const s of ss){const h=blankIn(s,w.w);if(h)return{label:'Gap fill',q:h,note:'The sentence may use another form of the word (plural, past tense, etc.).',...mc(clean(w.w),distract(w,3))}}return null},
  syn(w){const ty=(w.syn.length&&w.ant.length)?(Math.random()<.5?'syn':'ant'):(w.syn.length?'syn':w.ant.length?'ant':null);if(!ty)return null;
   const list=w[ty],a=list[Math.random()*list.length|0];const block=new Set([...w.syn,...w.ant,clean(w.w)].map(x=>x.toLowerCase()));
   const cand=shuffle(W.flatMap(x=>x===w?[]:[clean(x.w),...x.syn,...x.ant])).filter(x=>!block.has(x.toLowerCase())&&!/^[-]|[-]$/.test(x));const others=[...new Set(cand)].slice(0,3);
-  return{label:ty=='syn'?'Eş anlamlı':'Zıt anlamlı',q:`<b>${esc(clean(w.w))}</b> kelimesinin ${ty=='syn'?'<u>eş anlamlısı</u>':'<u>zıt anlamlısı</u>'} hangisi?`,...mc(a,others)}},
+  return{label:ty=='syn'?'Synonym':'Antonym',q:`Which word is a ${ty=='syn'?'<u>synonym</u>':'<u>antonym</u>'} of <b>${esc(clean(w.w))}</b>?`,...mc(a,others)}},
  form(w){if(!w.f.length)return null;const fam=[...new Set([clean(w.w),...w.f.map(x=>x.replace(/\s*\(.*\)/,'').trim())])];
   const fs=shuffle(w.f.slice());for(const f of fs){const fw=f.replace(/\s*\(.*\)/,'').trim();if(fw.toLowerCase()==clean(w.w).toLowerCase())continue;
    const re=new RegExp('\\b'+fw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(s|es)?\\b','i');const s=w.ex.find(e=>e[0]&&re.test(e[1]));
    if(s&&fam.length>=2){let others=fam.filter(x=>x!=fw);if(others.length<3)others=others.concat(distract(w,3-others.length,x=>(x.f[0]||'').replace(/\s*\(.*\)/,'').trim(),false));
-    return{label:'Kelime formu',q:esc(s[1]).replace(new RegExp(re.source,'i'),'<span class="blank">?</span>'),note:`Aile: ${fam.map(esc).join(' · ')}`,...mc(fw,others.slice(0,3))}}}
+    return{label:'Word form',q:esc(s[1]).replace(new RegExp(re.source,'i'),'<span class="blank">?</span>'),note:`Word family: ${fam.map(esc).join(' · ')}`,...mc(fw,others.slice(0,3))}}}
   const f=fs.find(x=>x.replace(/\s*\(.*\)/,'').trim().toLowerCase()!=clean(w.w).toLowerCase());if(!f)return null;const fw=f.replace(/\s*\(.*\)/,'').trim(),tag=(f.match(/\((.*)\)/)||[,''])[1];
   let others=fam.filter(x=>x!=fw);const sameTag=shuffle(W.filter(x=>x!==w).flatMap(x=>x.f).filter(x=>x.includes('('+tag+')')).map(x=>x.replace(/\s*\(.*\)/,'').trim()));for(const x of sameTag){if(others.length>=3)break;if(!others.includes(x)&&x!=fw)others.push(x)}
-  return{label:'Kelime formu',q:`<b>${esc(clean(w.w))}</b> (${esc(w.pos)}) kelimesinin <u>${esc(tag)}</u> hâli hangisi?`,...mc(fw,others.slice(0,3))}}
+  return{label:'Word form',q:`What is the <u>${esc(tag)}</u> form of <b>${esc(clean(w.w))}</b> (${esc(w.pos)})?`,...mc(fw,others.slice(0,3))}}
 };
 function build(w,type){const order=type=='mix'?shuffle(['def','gap','syn','form','gap','def']):[type,'def'];for(const t of order){const q=QT[t](w);if(q){q.w=w;return q}}}
 
@@ -163,23 +163,23 @@ let view='home',sess=null;
 function nav(v){view=v;$('#nHome').classList.toggle('on',v!='list');$('#nList').classList.toggle('on',v=='list');render();scrollTo(0,0)}
 function render(){({home,list,flash:flashV,quiz:quizV,done:doneV})[view]()}
 function unitBlock(){return Object.entries(UNITS).map(([u,U])=>{const ws=W.filter(w=>w.u==u),k=ws.filter(known).length;const all=Object.keys(U.c).every(c=>st.sel.includes(u+'.'+c));
- return`<div class="unit"><div class="uh"><button data-unit="${u}">${all?'✓ ':''}Unit ${u} · ${esc(U.t)}</button><span class="tag">${k}/${ws.length} öğrenildi</span></div><div class="bar"><i style="width:${Math.round(k/ws.length*100)}%"></i></div>
+ return`<div class="unit"><div class="uh"><button data-unit="${u}">${all?'✓ ':''}Unit ${u} · ${esc(U.t)}</button><span class="tag">${k}/${ws.length} learned</span></div><div class="bar"><i style="width:${Math.round(k/ws.length*100)}%"></i></div>
  <div class="chips">${Object.entries(U.c).map(([c,t])=>{const key=u+'.'+c,n=ws.filter(w=>w.c==c).length;return`<button class="chip ${st.sel.includes(key)?'on':''}" data-ch="${key}">Chapter ${c}: ${esc(t)}<small>${n}</small></button>`}).join('')}</div></div>`}).join('')}
 function home(){const p=pool();
- $('#app').innerHTML=`<section><h2>1. Konuları seç</h2><p class="sub">Seçili: ${p.length} kelime${st.hard?' (sadece zor olanlar)':''}</p>
- <div class="row" style="margin-bottom:10px"><button class="chip" id="all">Hepsini seç</button><button class="chip" id="none">Temizle</button>
- <label class="ck"><input type="checkbox" id="hard" ${st.hard?'checked':''}> Sadece zor kelimeler</label></div><div class="units">${unitBlock()}</div></section>
- <section><h2>2. Çalışma şekli</h2><div class="row seg" style="margin-bottom:12px"><span class="tag">Soru sayısı:</span>${[10,20,30,0].map(n=>`<button data-n="${n}" class="${st.n==n?'on':''}">${n||'Hepsi'}</button>`).join('')}</div>
+ $('#app').innerHTML=`<section><h2>1. Choose topics</h2><p class="sub">Selected: ${p.length} words${st.hard?' (difficult only)':''}</p>
+ <div class="row" style="margin-bottom:10px"><button class="chip" id="all">Select all</button><button class="chip" id="none">Clear</button>
+ <label class="ck"><input type="checkbox" id="hard" ${st.hard?'checked':''}> Difficult words only</label></div><div class="units">${unitBlock()}</div></section>
+ <section><h2>2. Choose a mode</h2><div class="row seg" style="margin-bottom:12px"><span class="tag">Questions:</span>${[10,20,30,0].map(n=>`<button data-n="${n}" class="${st.n==n?'on':''}">${n||'All'}</button>`).join('')}</div>
  <div class="modes">
-  <button class="mode main" data-m="flash"><h3>Kelime kartları</h3><p>Kartı çevir, anlamını ve örnekleri gör, bilip bilmediğini işaretle.</p></button>
-  <button class="mode main" data-m="mix"><h3>Karışık test</h3><p>Tüm soru tiplerinden karışık, sınav provası.</p></button>
-  <button class="mode" data-m="def"><h3>Tanımdan kelime</h3><p>İngilizce tanımı oku, doğru kelimeyi seç.</p></button>
-  <button class="mode" data-m="gap"><h3>Boşluk doldurma</h3><p>Örnek cümledeki boşluğa uygun kelime.</p></button>
-  <button class="mode" data-m="syn"><h3>Eş / zıt anlam</h3><p>Synonym ve antonym soruları.</p></button>
-  <button class="mode" data-m="form"><h3>Kelime formları</h3><p>devote → devotion gibi türetilmiş hâller.</p></button>
+  <button class="mode main" data-m="flash"><h3>Flashcards</h3><p>Flip the card, see the meaning and examples, mark whether you knew it.</p></button>
+  <button class="mode main" data-m="mix"><h3>Mixed test</h3><p>All question types mixed, like a practice exam.</p></button>
+  <button class="mode" data-m="def"><h3>Definition → word</h3><p>Read the definition and choose the right word.</p></button>
+  <button class="mode" data-m="gap"><h3>Gap fill</h3><p>Complete the example sentence.</p></button>
+  <button class="mode" data-m="syn"><h3>Synonyms &amp; antonyms</h3><p>Choose the synonym or antonym.</p></button>
+  <button class="mode" data-m="form"><h3>Word forms</h3><p>Derived forms, like devote → devotion.</p></button>
  </div></section>
- <section class="row"><button class="btn" id="reset">İlerlemeyi sıfırla</button><span class="confirm" id="cf">Emin misin? <button class="btn r" id="yes">Evet, sıfırla</button><button class="btn" id="no">Vazgeç</button></span></section>
- <p class="note">Bilmediğin ve yanlış yaptığın kelimeler daha sık sorulur. İlerlemen bu tarayıcıda saklanır. Kaynak: 2026–2027 B2 Wordlist (220 kelime, Unit 1–4 ve 6).</p>`;
+ <section class="row"><button class="btn" id="reset">Reset progress</button><span class="confirm" id="cf">Are you sure? <button class="btn r" id="yes">Yes, reset</button><button class="btn" id="no">Cancel</button></span></section>
+ <p class="note">Words you don’t know or get wrong come up more often. Your progress is saved in this browser. Source: 2026–2027 B2 Wordlist (220 words, Units 1–4 and 6).</p>`;
  $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ch){const k=b.dataset.ch;st.sel=st.sel.includes(k)?st.sel.filter(x=>x!=k):[...st.sel,k]}
   else if(b.dataset.unit){const ks=Object.keys(UNITS[b.dataset.unit].c).map(c=>b.dataset.unit+'.'+c);const all=ks.every(k=>st.sel.includes(k));st.sel=all?st.sel.filter(k=>!ks.includes(k)):[...new Set([...st.sel,...ks])]}
@@ -191,17 +191,17 @@ function home(){const p=pool();
   else if(b.dataset.m){start(b.dataset.m);return}
   save();home()};
  $('#hard').onchange=e=>{st.hard=e.target.checked;save();home()}}
-function start(mode,words){let p=words||pool();if(!p.length){$('.sub').innerHTML='<b style="color:var(--bad)">Seçili konu yok ya da hiç zor kelime yok. Önce konu seç.</b>';return}
+function start(mode,words){let p=words||pool();if(!p.length){$('.sub').innerHTML='<b style="color:var(--bad)">No topics selected, or no difficult words yet. Choose a topic first.</b>';return}
  const n=st.n||p.length;const ws=words?shuffle(p.slice()):pickWeighted(p,Math.min(n,p.length));
  if(mode=='flash'){sess={mode,ws,k:0,flip:false,ok:0,wrong:[]};nav('flash')}else{sess={mode,ws,k:0,qs:ws.map(w=>build(w,mode)),ok:0,wrong:[],answered:false};nav('quiz')}}
-function details(w){const kv=[['Eş anlam',w.syn.join(', ')],['Zıt anlam',w.ant.join(', ')],['Diğer formlar',w.f.join(', ')]].filter(x=>x[1]);
+function details(w){const kv=[['Synonyms',w.syn.join(', ')],['Antonyms',w.ant.join(', ')],['Other forms',w.f.join(', ')]].filter(x=>x[1]);
  return`<p class="mean">${esc(w.m)}</p>${kv.length?`<dl class="kv">${kv.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}<ul class="ex">${w.ex.map(e=>`<li class="${e[0]?'':'c'}">${esc(e[1])}</li>`).join('')}</ul>`}
-function topBar(){return`<div class="top"><button class="btn" id="quit">← Bitir</button><span>${sess.k+1} / ${sess.ws.length}</span><span class="tag">${UNITS[sess.ws[sess.k].u].t} · Ch. ${sess.ws[sess.k].c}</span></div><div class="prog"><i style="width:${sess.k/sess.ws.length*100}%"></i></div>`}
+function topBar(){return`<div class="top"><button class="btn" id="quit">← Finish</button><span>${sess.k+1} / ${sess.ws.length}</span><span class="tag">${UNITS[sess.ws[sess.k].u].t} · Ch. ${sess.ws[sess.k].c}</span></div><div class="prog"><i style="width:${sess.k/sess.ws.length*100}%"></i></div>`}
 function flashV(){const w=sess.ws[sess.k],s=S(w);
  $('#app').innerHTML=topBar()+`<div class="card flash in" id="fc"><div class="row" style="justify-content:space-between"><div><div class="wd">${esc(w.w)}</div><span class="pos">${esc(w.pos||'—')}</span></div>
- <div class="row"><button class="icon" id="say" title="Dinle" aria-label="Dinle">🔊</button><button class="icon ${s.star?'on':''}" id="star" title="Zor listeme ekle" aria-label="Zor listeme ekle">★</button></div></div>
- ${sess.flip?details(w):`<p class="hint">Anlamını düşün, sonra kartı çevir (dokun veya boşluk tuşu).</p>`}</div>
- <div class="acts">${sess.flip?`<button class="btn r" id="dk">Bilmiyorum</button><button class="btn g" id="k">Biliyorum</button>`:`<button class="btn y" id="flip" style="grid-column:1/-1">Kartı çevir</button>`}</div>`;
+ <div class="row"><button class="icon" id="say" title="Listen" aria-label="Listen">🔊</button><button class="icon ${s.star?'on':''}" id="star" title="Add to difficult words" aria-label="Add to difficult words">★</button></div></div>
+ ${sess.flip?details(w):`<p class="hint">Think of the meaning, then flip the card (tap or press Space).</p>`}</div>
+ <div class="acts">${sess.flip?`<button class="btn r" id="dk">I don’t know</button><button class="btn g" id="k">I know it</button>`:`<button class="btn y" id="flip" style="grid-column:1/-1">Flip card</button>`}</div>`;
  $('#app').onclick=e=>{const b=e.target.closest('button');if(b){e.stopPropagation();
   if(b.id=='quit')return finish();if(b.id=='say')return speak(w.w);if(b.id=='star'){s.star=!s.star;save();stats();return flashV()}
   if(b.id=='flip'){sess.flip=true;return flashV()}if(b.id=='k'||b.id=='dk')return fnext(b.id=='k')}
@@ -214,21 +214,21 @@ function quizV(){const q=sess.qs[sess.k],w=q.w;
  $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='quit')return finish();if(b.dataset.i&&!sess.answered)answer(+b.dataset.i);if(b.id=='next')qnext();if(b.id=='say')speak(w.w);if(b.id=='star'){const s=S(w);s.star=!s.star;save();stats();b.classList.toggle('on',s.star)}}}
 function answer(i){const q=sess.qs[sess.k],w=q.w,ok=i==q.ans;sess.answered=true;mark(w,ok);if(ok)sess.ok++;else sess.wrong.push(w);
  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(j==q.ans)b.classList.add('ok');else if(j==i)b.classList.add('no')});
- $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><div class="row" style="justify-content:space-between"><b>${ok?'Doğru!':'Yanlış. Doğru cevap: '+esc(q.opts[q.ans])}</b><div class="row"><button class="icon" id="say" aria-label="Dinle">🔊</button><button class="icon ${S(w).star?'on':''}" id="star" title="Zor listeme ekle" aria-label="Zor listeme ekle">★</button></div></div>
+ $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><div class="row" style="justify-content:space-between"><b>${ok?'Correct!':'Wrong. Correct answer: '+esc(q.opts[q.ans])}</b><div class="row"><button class="icon" id="say" aria-label="Listen">🔊</button><button class="icon ${S(w).star?'on':''}" id="star" title="Add to difficult words" aria-label="Add to difficult words">★</button></div></div>
  <div style="margin-top:6px"><b>${esc(w.w)}</b> <span class="tag">${esc(w.pos)}</span> · ${esc(w.m)}</div>${w.ex.find(e=>e[0])?`<div class="tag" style="margin-top:6px">“${esc(w.ex.find(e=>e[0])[1])}”</div>`:''}</div>
- <div class="acts"><button class="btn k" id="next" style="grid-column:1/-1">Devam (Enter)</button></div>`;$('#next').focus({preventScroll:true})}
+ <div class="acts"><button class="btn k" id="next" style="grid-column:1/-1">Next (Enter)</button></div>`;$('#next').focus({preventScroll:true})}
 function qnext(){sess.k++;sess.k>=sess.qs.length?finish():quizV()}
 function finish(){view='done';render()}
 function doneV(){const n=sess.mode=='flash'?sess.k:sess.k+(sess.answered?1:0),tot=Math.max(1,Math.min(n,sess.ws.length));const pct=Math.round(sess.ok/tot*100);const wr=[...new Set(sess.wrong)];
- $('#app').innerHTML=`<div class="card in"><div class="ql">${sess.mode=='flash'?'Kart çalışması bitti':'Test bitti'}</div><div class="row" style="gap:18px;margin:10px 0"><div class="big">${sess.ok}/${tot}</div><div class="tag">%${pct} ${sess.mode=='flash'?'biliyorum':'doğru'}</div></div>
- ${wr.length?`<h3 style="font-size:17px;margin:14px 0 8px">Tekrar etmen gerekenler</h3><div class="chips">${wr.map(w=>`<span class="chip on">${esc(w.w)}</span>`).join('')}</div>`:'<p>Hepsi doğru, harika!</p>'}
- <div class="acts">${wr.length?`<button class="btn y" id="rw">Bunları kartlarla tekrar et</button><button class="btn k" id="rq">Bunlarla test çöz</button>`:''}<button class="btn" id="hm" style="grid-column:1/-1">Ana sayfa</button></div></div>`;
+ $('#app').innerHTML=`<div class="card in"><div class="ql">${sess.mode=='flash'?'Flashcards finished':'Test finished'}</div><div class="row" style="gap:18px;margin:10px 0"><div class="big">${sess.ok}/${tot}</div><div class="tag">${pct}% ${sess.mode=='flash'?'known':'correct'}</div></div>
+ ${wr.length?`<h3 style="font-size:17px;margin:14px 0 8px">Words to review</h3><div class="chips">${wr.map(w=>`<span class="chip on">${esc(w.w)}</span>`).join('')}</div>`:'<p>All correct, great job!</p>'}
+ <div class="acts">${wr.length?`<button class="btn y" id="rw">Review with flashcards</button><button class="btn k" id="rq">Take a test on these</button>`:''}<button class="btn" id="hm" style="grid-column:1/-1">Home</button></div></div>`;
  $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='hm')nav('home');if(b.id=='rw')start('flash',wr);if(b.id=='rq')start('mix',wr)}}
 let qtext='';
 function list(){const p=W.filter(w=>st.sel.includes(w.u+'.'+w.c)&&(!st.hard||isHard(w)));
- $('#app').innerHTML=`<h2>Kelime listesi</h2><p class="sub">Seçili konulardan ${p.length} kelime. Konuları “Çalış” sekmesinden değiştirebilirsin.</p><input class="search" id="q" placeholder="Kelime, anlam veya örnek ara…" value="${esc(qtext)}"><div class="wl" id="wl"></div>`;
+ $('#app').innerHTML=`<h2>Word list</h2><p class="sub">${p.length} words from the selected topics. Change topics on the “Study” tab.</p><input class="search" id="q" placeholder="Search words, meanings or examples…" value="${esc(qtext)}"><div class="wl" id="wl"></div>`;
  const draw=()=>{const t=qtext.toLowerCase();const r=p.filter(w=>!t||(w.w+' '+w.m+' '+w.syn+' '+w.ant+' '+w.f+' '+w.ex.map(e=>e[1]).join(' ')).toLowerCase().includes(t));
-  $('#wl').innerHTML=r.length?r.map(w=>{const s=st.w[w.id]||{};return`<details class="wi"><summary><span class="w">${esc(w.w)} <span class="tag">${esc(w.pos)}</span></span><span class="tag">U${w.u}·C${w.c}</span><span class="dots">${[1,2,3,4,5].map(k=>`<i class="${(s.b||0)>=k?'f':''}"></i>`).join('')}</span><button class="icon ${s.star?'on':''}" data-star="${w.i}" aria-label="Zor listeme ekle">★</button></summary><div class="body">${details(w)}<button class="btn" data-say="${w.i}">🔊 Dinle</button></div></details>`}).join(''):'<p class="empty">Sonuç yok.</p>'};
+  $('#wl').innerHTML=r.length?r.map(w=>{const s=st.w[w.id]||{};return`<details class="wi"><summary><span class="w">${esc(w.w)} <span class="tag">${esc(w.pos)}</span></span><span class="tag">U${w.u}·C${w.c}</span><span class="dots">${[1,2,3,4,5].map(k=>`<i class="${(s.b||0)>=k?'f':''}"></i>`).join('')}</span><button class="icon ${s.star?'on':''}" data-star="${w.i}" aria-label="Add to difficult words">★</button></summary><div class="body">${details(w)}<button class="btn" data-say="${w.i}">🔊 Listen</button></div></details>`}).join(''):'<p class="empty">No results.</p>'};
  draw();$('#q').oninput=e=>{qtext=e.target.value;draw()};
  $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.star){e.preventDefault();const s=S(W[b.dataset.star]);s.star=!s.star;save();stats();b.classList.toggle('on',s.star)}if(b.dataset.say)speak(W[b.dataset.say].w)}}
 $('#home').onclick=()=>nav('home');$('#nHome').onclick=()=>nav('home');$('#nList').onclick=()=>nav('list');
