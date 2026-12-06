@@ -81,6 +81,7 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
 .big{font:700 clamp(48px,10vw,72px) "Space Grotesk";line-height:1}
 .empty{color:var(--mute);padding:20px;text-align:center}
 .note{font-size:13px;color:var(--mute);margin-top:30px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);max-width:min(92vw,460px);background:#1d2b53;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:9}#toast.on{opacity:1;transform:translate(-50%,0)}
 .confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap}.confirm.on{display:flex}
 @media(max-width:600px){.stats{gap:12px}.acts{grid-template-columns:1fr 1fr}.kv{grid-template-columns:1fr}.kv dt{margin-top:4px}}
 @media(prefers-reduced-motion:no-preference){.card.in{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}}}
@@ -116,7 +117,19 @@ function stats(){$('#sAll').textContent=W.length;$('#sKnown').textContent=W.filt
 function pool(){let p=W.filter(w=>st.sel.includes(w.u+'.'+w.c));if(st.hard)p=p.filter(isHard);return p}
 function weight(w){const s=st.w[w.id];if(!s||!s.seen)return 9;let x=(6-s.b)**2;if(s.star)x*=2.5;if(s.last&&Date.now()-s.last<6e4)x*=.2;return x}
 function pickWeighted(arr,n){const a=arr.slice(),out=[];while(out.length<n&&a.length){let t=a.reduce((s,w)=>s+weight(w),0),r=Math.random()*t,k=0;for(;k<a.length-1;k++){r-=weight(a[k]);if(r<=0)break}out.push(a.splice(k,1)[0])}return out}
-function speak(t){try{const u=new SpeechSynthesisUtterance(clean(t).replace(/^-|-$/g,''));u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+let VOICES=[],curU=null;
+const loadV=()=>{try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang))}catch(e){}};
+if('speechSynthesis' in window){loadV();try{speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){speechSynthesis.onvoiceschanged=loadV}}
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),4500)}
+const NOSPEECH='Bu tarayıcıda sesli okuma çalışmıyor. Chrome, Edge ya da Safari ile dene. Telefondaysan sessiz modu kapat.';
+function speak(t){const txt=clean(t).replace(/^-|-$/g,'');
+ if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance=='undefined')return toast(NOSPEECH);
+ try{const s=speechSynthesis;if(s.speaking||s.pending)s.cancel();if(s.paused)s.resume();
+  if(!VOICES.length)loadV();
+  const u=new SpeechSynthesisUtterance(txt);const v=VOICES.find(v=>/en[-_]US/i.test(v.lang)&&/google|samantha|natural|aria|jenny/i.test(v.name))||VOICES.find(v=>/en[-_](US|GB)/i.test(v.lang))||VOICES[0];
+  if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=.9;u.volume=1;
+  let started=false;u.onstart=()=>started=true;u.onerror=e=>{if(e.error!='interrupted'&&e.error!='canceled')toast(NOSPEECH)};
+  curU=u;s.speak(u);setTimeout(()=>{if(!started&&!s.speaking)toast(NOSPEECH)},2500)}catch(e){toast(NOSPEECH)}}
 
 /* ---------- word matching for gap fill ---------- */
 const IRR={take:['took','taken','takes','taking'],break:['broke','broken','breaks','breaking'],get:['got','gotten','gets','getting'],cut:['cuts','cutting'],seek:['sought','seeks','seeking'],spread:['spreads','spreading'],arise:['arose','arisen','arises','arising'],strike:['struck','strikes','striking'],speak:['spoke','spoken','speaks','speaking'],spy:['spied','spies','spying'],refer:['referred','referring','refers']};
